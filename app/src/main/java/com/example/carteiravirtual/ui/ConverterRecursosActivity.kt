@@ -18,9 +18,11 @@ import com.example.carteiravirtual.R
 import com.example.carteiravirtual.data.dao.CarteiraDAO
 import com.example.carteiravirtual.data.model.CarteiraItem
 import com.example.carteiravirtual.data.network.AwesomeApiService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.Locale
 
 class ConverterRecursosActivity : AppCompatActivity() {
@@ -39,6 +41,12 @@ class ConverterRecursosActivity : AppCompatActivity() {
     private lateinit var carteiraDAO: CarteiraDAO
     private lateinit var apiService: AwesomeApiService
 
+    companion object {
+        private const val KEY_RESULTADO_VISIVEL = "resultado_visivel"
+        private const val KEY_RESULTADO_TEXTO = "resultado_texto"
+        private const val KEY_COTACAO_TEXTO = "cotacao_texto"
+    }
+
     // Lista de moedas suportadas com rótulos amigáveis
     private val moedas = listOf(
         Pair("BRL", "Real (BRL)"),
@@ -51,6 +59,7 @@ class ConverterRecursosActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_converter_recursos)
+        setSupportActionBar(findViewById(R.id.toolbar))
 
         title = getString(R.string.title_converter)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
@@ -71,9 +80,27 @@ class ConverterRecursosActivity : AppCompatActivity() {
 
         configurarSpinners()
 
+        if (savedInstanceState != null && savedInstanceState.getBoolean(KEY_RESULTADO_VISIVEL, false)) {
+            tvResultadoConversao.text = savedInstanceState.getString(KEY_RESULTADO_TEXTO, "")
+            tvCotacaoUtilizada.text = savedInstanceState.getString(KEY_COTACAO_TEXTO, "")
+            layoutResultado.visibility = View.VISIBLE
+        }
+
         btnExecutarConversao.setOnClickListener {
             iniciarConversao()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        atualizarSaldosExibidos()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_RESULTADO_VISIVEL, layoutResultado.visibility == View.VISIBLE)
+        outState.putString(KEY_RESULTADO_TEXTO, tvResultadoConversao.text.toString())
+        outState.putString(KEY_COTACAO_TEXTO, tvCotacaoUtilizada.text.toString())
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -83,7 +110,8 @@ class ConverterRecursosActivity : AppCompatActivity() {
 
     private fun configurarSpinners() {
         val nomes = moedas.map { it.second }
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, nomes)
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, nomes)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 
         spMoedaOrigem.adapter = adapter
         spMoedaDestino.adapter = adapter
@@ -153,7 +181,7 @@ class ConverterRecursosActivity : AppCompatActivity() {
         val inputStr = etValorConversao.text.toString().trim().replace(",", ".")
         val valor = inputStr.toDoubleOrNull()
 
-        if (valor == null || valor <= 0.0) {
+        if (valor == null || !valor.isFinite() || valor <= 0.0) {
             Toast.makeText(this, getString(R.string.msg_valor_invalido), Toast.LENGTH_SHORT).show()
             return
         }
@@ -193,7 +221,7 @@ class ConverterRecursosActivity : AppCompatActivity() {
             if (para == "BRL") {
                 val resp = apiService.getCotacao("$de-BRL")
                 val cotacao = resp["$de" + "BRL"] ?: resp.values.firstOrNull()
-                val bid = cotacao?.bid?.toDoubleOrNull()
+                val bid = cotacao?.bid?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
                     ?: throw IllegalStateException("Cotação não encontrada para $de-BRL")
                 return@withContext bid
             }
@@ -202,7 +230,7 @@ class ConverterRecursosActivity : AppCompatActivity() {
             if (de == "BRL") {
                 val resp = apiService.getCotacao("$para-BRL")
                 val cotacao = resp["$para" + "BRL"] ?: resp.values.firstOrNull()
-                val bid = cotacao?.bid?.toDoubleOrNull()
+                val bid = cotacao?.bid?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
                     ?: throw IllegalStateException("Cotação não encontrada para $para-BRL")
                 return@withContext 1.0 / bid
             }
@@ -210,12 +238,12 @@ class ConverterRecursosActivity : AppCompatActivity() {
             // Conversão cruzada (ex: USD para EUR, BTC para ETH): converte 'de' para BRL e depois BRL para 'para'
             val respOrigem = apiService.getCotacao("$de-BRL")
             val cotacaoOrigem = respOrigem["$de" + "BRL"] ?: respOrigem.values.firstOrNull()
-            val taxaDeParaBrl = cotacaoOrigem?.bid?.toDoubleOrNull()
+            val taxaDeParaBrl = cotacaoOrigem?.bid?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
                 ?: throw IllegalStateException("Cotação não encontrada para $de-BRL")
 
             val respDestino = apiService.getCotacao("$para-BRL")
             val cotacaoDestino = respDestino["$para" + "BRL"] ?: respDestino.values.firstOrNull()
-            val taxaParaParaBrl = cotacaoDestino?.bid?.toDoubleOrNull()
+            val taxaParaParaBrl = cotacaoDestino?.bid?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
                 ?: throw IllegalStateException("Cotação não encontrada para $para-BRL")
 
             // 1 unidade de 'de' vale taxaDeParaBrl reais.
@@ -267,6 +295,15 @@ class ConverterRecursosActivity : AppCompatActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
 
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.e("ConverterRecursosActivity", "Erro de rede na conversão", e)
+                Toast.makeText(
+                    this@ConverterRecursosActivity,
+                    "Sem conexão com a internet ou falha de rede. Tente novamente.",
+                    Toast.LENGTH_LONG
+                ).show()
             } catch (e: Exception) {
                 Log.e("ConverterRecursosActivity", "Erro na conversão", e)
                 Toast.makeText(

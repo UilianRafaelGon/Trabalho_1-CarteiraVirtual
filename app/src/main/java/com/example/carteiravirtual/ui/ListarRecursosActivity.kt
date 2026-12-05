@@ -18,6 +18,7 @@ class ListarRecursosActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_listar_recursos)
+        setSupportActionBar(findViewById(R.id.toolbar))
 
         title = getString(R.string.title_listar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)

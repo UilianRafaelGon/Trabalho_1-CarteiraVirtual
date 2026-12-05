@@ -20,6 +20,7 @@ class DepositoActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_deposito)
+        setSupportActionBar(findViewById(R.id.toolbar))
 
         title = getString(R.string.title_deposito)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
@@ -51,7 +52,7 @@ class DepositoActivity : AppCompatActivity() {
         val inputStr = etValorDeposito.text.toString().trim().replace(",", ".")
         val valor = inputStr.toDoubleOrNull()
 
-        if (valor == null || valor <= 0.0) {
+        if (valor == null || !valor.isFinite() || valor <= 0.0) {
             Toast.makeText(this, getString(R.string.msg_valor_invalido), Toast.LENGTH_SHORT).show()
             return
         }
