@@ -34,7 +34,7 @@ Aplicativo Android desenvolvido como parte da disciplina **DS151 – Desenvolvim
    - Atualização e persistência atômica dos saldos de débito e crédito no SQLite após a conversão.
 
 ## 👥 Equipe
-- Nome: [Preencher com os nomes dos integrantes]
-- GRR: [Preencher com os GRRs]
-- Repositório: [Link do GitHub]
+- Diego Alves Lisboa - GRR20214923 
+- Leonardo dos Santos Correia - GRR20235952 
+- Uilian Rafael Gonçalves - GRR20242429
 
