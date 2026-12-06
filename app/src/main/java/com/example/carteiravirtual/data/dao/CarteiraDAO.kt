@@ -89,5 +89,26 @@ class CarteiraDAO(context: Context) {
         }
         return false
     }
+
+    fun converter(codOrigem: String, codDestino: String, valorOrigem: Double, valorDestino: Double): Boolean {
+        val db = dbHelper.writableDatabase
+        db.beginTransaction()
+        try {
+            val saldoOrigem = obterSaldo(codOrigem)
+            if (saldoOrigem < valorOrigem) {
+                return false
+            }
+            val saldoDestino = obterSaldo(codDestino)
+            val debitou = atualizarSaldo(codOrigem, saldoOrigem - valorOrigem)
+            val creditou = atualizarSaldo(codDestino, saldoDestino + valorDestino)
+            if (debitou && creditou) {
+                db.setTransactionSuccessful()
+                return true
+            }
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
 }
 

@@ -5,12 +5,11 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import com.example.carteiravirtual.R
 import com.example.carteiravirtual.data.dao.CarteiraDAO
 import java.util.Locale
 
-class DepositoActivity : AppCompatActivity() {
+class DepositoActivity : BaseActivity() {
 
     private lateinit var tvSaldoAtual: TextView
     private lateinit var etValorDeposito: EditText
@@ -20,10 +19,7 @@ class DepositoActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_deposito)
-        setSupportActionBar(findViewById(R.id.toolbar))
-
-        title = getString(R.string.title_deposito)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        setupToolbarAndInsets(showBackButton = true, titleText = getString(R.string.title_deposito))
 
         carteiraDAO = CarteiraDAO(this)
 

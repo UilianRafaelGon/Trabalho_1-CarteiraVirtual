@@ -12,7 +12,6 @@ import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.carteiravirtual.R
 import com.example.carteiravirtual.data.dao.CarteiraDAO
@@ -25,7 +24,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.Locale
 
-class ConverterRecursosActivity : AppCompatActivity() {
+class ConverterRecursosActivity : BaseActivity() {
 
     private lateinit var spMoedaOrigem: Spinner
     private lateinit var spMoedaDestino: Spinner
@@ -59,10 +58,7 @@ class ConverterRecursosActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_converter_recursos)
-        setSupportActionBar(findViewById(R.id.toolbar))
-
-        title = getString(R.string.title_converter)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        setupToolbarAndInsets(showBackButton = true, titleText = getString(R.string.title_converter))
 
         carteiraDAO = CarteiraDAO(this)
         apiService = AwesomeApiService.create()
@@ -210,9 +206,11 @@ class ConverterRecursosActivity : AppCompatActivity() {
                 val resp = apiService.getCotacao(parDireto)
                 val cotacao = resp[chaveDireta] ?: resp.values.firstOrNull()
                 val bid = cotacao?.bid?.toDoubleOrNull()
-                if (bid != null && bid > 0.0) {
+                if (bid != null && bid.isFinite() && bid > 0.0) {
                     return@withContext bid
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.d("ConverterRecursos", "Par direto $parDireto não encontrado, calculando via BRL: ${e.message}")
             }
@@ -261,9 +259,9 @@ class ConverterRecursosActivity : AppCompatActivity() {
                 val taxa = obterTaxaDeCambio(codOrigem, codDestino)
                 val valorConvertido = valor * taxa
 
-                // Atualiza e persiste os valores no banco de dados
-                val debitado = carteiraDAO.debitar(codOrigem, valor)
-                if (!debitado) {
+                // Atualiza e persiste os valores de forma atômica no banco de dados
+                val convertido = carteiraDAO.converter(codOrigem, codDestino, valor, valorConvertido)
+                if (!convertido) {
                     Toast.makeText(
                         this@ConverterRecursosActivity,
                         getString(R.string.msg_saldo_insuficiente),
@@ -271,8 +269,6 @@ class ConverterRecursosActivity : AppCompatActivity() {
                     ).show()
                     return@launch
                 }
-
-                carteiraDAO.depositar(codDestino, valorConvertido)
 
                 // Atualiza interface
                 atualizarSaldosExibidos()

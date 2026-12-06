@@ -4,14 +4,14 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import com.example.carteiravirtual.data.dao.CarteiraDAO
+import com.example.carteiravirtual.ui.BaseActivity
 import com.example.carteiravirtual.ui.ConverterRecursosActivity
 import com.example.carteiravirtual.ui.DepositoActivity
 import com.example.carteiravirtual.ui.ListarRecursosActivity
 import java.util.Locale
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : BaseActivity() {
 
     private lateinit var tvSaldoPrincipal: TextView
     private lateinit var btnDepositar: Button
@@ -23,8 +23,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        setSupportActionBar(findViewById(R.id.toolbar))
-        supportActionBar?.title = getString(R.string.app_name)
+        setupToolbarAndInsets(showBackButton = false, titleText = getString(R.string.app_name))
 
         carteiraDAO = CarteiraDAO(this)
 

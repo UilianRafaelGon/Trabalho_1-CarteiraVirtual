@@ -4,12 +4,11 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ListView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import com.example.carteiravirtual.R
 import com.example.carteiravirtual.data.dao.CarteiraDAO
 import com.example.carteiravirtual.ui.adapter.RecursosAdapter
 
-class ListarRecursosActivity : AppCompatActivity() {
+class ListarRecursosActivity : BaseActivity() {
 
     private lateinit var lvRecursos: ListView
     private lateinit var tvEmpty: TextView
@@ -18,10 +17,7 @@ class ListarRecursosActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_listar_recursos)
-        setSupportActionBar(findViewById(R.id.toolbar))
-
-        title = getString(R.string.title_listar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        setupToolbarAndInsets(showBackButton = true, titleText = getString(R.string.title_listar))
 
         carteiraDAO = CarteiraDAO(this)
 
